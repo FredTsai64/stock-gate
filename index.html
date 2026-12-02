@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>入口</title>
+<style>
+body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:#f4f6f8;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.box{background:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);padding:28px 24px;width:min(92vw,360px)}
+h1{font-size:20px;margin:0 0 16px}input[type=password]{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border:1px solid #ccd;border-radius:8px}
+button{width:100%;margin-top:14px;font-size:17px;padding:12px;border:0;border-radius:8px;background:#1f3a5f;color:#fff}
+.m{font-size:13px;color:#888;margin-top:12px;line-height:1.6}.e{color:#c0392b;font-size:14px;margin-top:10px;min-height:1em}
+label{font-size:14px;color:#555;display:block;margin-top:10px}
+</style></head><body><div class="box">
+<h1>🔐 入口</h1>
+<form id="f"><input id="p" type="password" placeholder="密碼" autocomplete="current-password" autofocus>
+<label><input id="r" type="checkbox"> 這台裝置記住（下次不用輸入）</label>
+<button>前往</button></form><div class="e" id="e"></div>
+<div class="m">密碼只在這台裝置上用來解開位址，不會送到任何伺服器。前往後第一次會出現憑證不受信任的提示，請選「繼續前往」。</div>
+</div><script>
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function go(raw){
+  const d=await (await fetch('ip.json?'+Date.now(),{cache:'no-store'})).json();
+  let key=raw;
+  if(!key){const pw=document.getElementById('p').value;
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(d.salt),iterations:d.iter},base,256);
+    key=new Uint8Array(bits);}
+  const k=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},k,b64(d.ct));
+  const o=JSON.parse(new TextDecoder().decode(pt));
+  if(!raw&&document.getElementById('r').checked){try{localStorage.setItem('gk',btoa(String.fromCharCode(...key)))}catch(e){}}
+  location.href=o.url;
+}
+document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();document.getElementById('e').textContent='';
+  try{await go(null)}catch(e){document.getElementById('e').textContent='密碼錯誤或位址尚未更新'}};
+try{const s=localStorage.getItem('gk');if(s){go(b64(s)).catch(()=>{localStorage.removeItem('gk')})}}catch(e){}
+</script></body></html>
