@@ -13,7 +13,7 @@ label{font-size:14px;color:#555;display:block;margin-top:10px}
 <form id="f"><input id="p" type="password" placeholder="密碼" autocomplete="current-password" autofocus>
 <label><input id="r" type="checkbox"> 這台裝置記住（下次不用輸入）</label>
 <button>前往</button></form><div class="e" id="e"></div>
-<div class="m">密碼只在這台裝置上用來解開位址，不會送到任何伺服器。請一律從這個頁面進入，不要把轉過去的網址存成書籤（網址偶爾會變）。</div>
+<div class="m">密碼只在這台裝置上用來解開位址，不會送到任何伺服器。前往後第一次會出現憑證不受信任的提示，請選「繼續前往」。</div>
 </div><script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function go(raw){
